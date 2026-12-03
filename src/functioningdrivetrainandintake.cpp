@@ -217,6 +217,8 @@ void opcontrol() {
   // This is preference to what you like to drive on
   chassis.drive_brake_set(MOTOR_BRAKE_COAST);
   arm.set_brake_mode(MOTOR_BRAKE_HOLD);
+  arm.set(50);
+  claw.set_brake_mode(MOTOR_BRAKE_HOLD);
   //swing_example();
   while (true) {
     // Gives you some extras to make EZ-Template ezier
@@ -241,15 +243,19 @@ void opcontrol() {
     }
     
     // Arm Control
-    if (master.get_digital(DIGITAL_R1)) {
-      arm.move(127);
-    } 
-    else if (master.get_digital(DIGITAL_R2)) {
-      arm.move(-127);
-    } 
-    else {
-      arm.move(0);
-    }
+    while (true) {
+        // Arm control with claw synchronization
+        if (master.get_digital(DIGITAL_R1)) {
+            arm.move(64);
+            claw.move_absolute(37, 100); // Snaps claw to horizontal when going up
+        } 
+        else if (master.get_digital(DIGITAL_R2)) {
+            arm.move(-64);
+            claw.move_absolute(37, 100); // snaps to horizontal when going down
+        } 
+        else {
+            arm.move(0);
+        }
 
     pros::delay(ez::util::DELAY_TIME);  // dont delete 
   }

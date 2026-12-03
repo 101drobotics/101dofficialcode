@@ -9,4 +9,5 @@ extern Drive chassis;
 
 inline pros::Motor intake(5);
 inline pros::MotorGroup arm({19,-20});
+inline pros::Motor claw(6);
 // inline pros::adi::DigitalIn limit_switch('A');
