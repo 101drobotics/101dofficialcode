@@ -217,7 +217,6 @@ void opcontrol() {
   // This is preference to what you like to drive on
   chassis.drive_brake_set(MOTOR_BRAKE_COAST);
   arm.set_brake_mode(MOTOR_BRAKE_HOLD);
-  arm.set(50);
   claw.set_brake_mode(MOTOR_BRAKE_HOLD);
   //swing_example();
   while (true) {
@@ -243,19 +242,32 @@ void opcontrol() {
     }
     
     // Arm Control
-    while (true) {
+    /*while (true) {
         // Arm control with claw synchronization
         if (master.get_digital(DIGITAL_R1)) {
-            arm.move(64);
-            claw.move_absolute(37, 100); // Snaps claw to horizontal when going up
+            arm.move(127);
+            claw.move_absolute(37, 100); // snaps claw to horizontal when going up
         } 
         else if (master.get_digital(DIGITAL_R2)) {
-            arm.move(-64);
+            arm.move(-127);
             claw.move_absolute(37, 100); // snaps to horizontal when going down
         } 
         else {
             arm.move(0);
         }
+    }*/
+   // Inside your while(true) loop:
+    if (master.get_digital(DIGITAL_R1)) {
+        arm.move(127);
+        claw.move_absolute(37, 80); // Continuously commands the claw to hold 37 degrees
+    } 
+    else if (master.get_digital(DIGITAL_R2)) {
+        arm.move(-127);
+        claw.move_absolute(37, 80); 
+    } 
+    else {
+        arm.move(0);
+    }
 
     pros::delay(ez::util::DELAY_TIME);  // dont delete 
   }
