@@ -1,5 +1,8 @@
 #include "main.h"
 
+const double CLAW_LEVEL = -170;   // horizontal, measured from the startup position
+const double CLAW_GRAB  = 155;  // your original grab angle, same reference
+
 ez::Drive chassis(
     {-1, -9},     // L-side (negative to reverse)
     {2, 10},  // R-side (negative to reverse)
@@ -23,9 +26,12 @@ ez::Drive chassis(
  * All other competition modes are blocked by initialize; it is recommended
  * to keep execution time for this mode under a few seconds.
  */
+
 void initialize() {
   ez::ez_template_print();
-
+  claw.set_encoder_units(pros::E_MOTOR_ENCODER_DEGREES);
+  claw.set_brake_mode(pros::E_MOTOR_BRAKE_HOLD);
+  claw.tare_position();
   pros::delay(500);  // Stop the user from doing anything while legacy ports configure
     // Look at your horizontal tracking wheel and decide if it's in front of the midline of your robot or behind it
   //  - change `back` to `front` if the tracking wheel is in front of the midline
@@ -214,61 +220,50 @@ void ez_template_extras() {
  * task, not resume it from where it left off.
  */
 void opcontrol() {
-  // This is preference to what you like to drive on
   chassis.drive_brake_set(MOTOR_BRAKE_COAST);
   arm.set_brake_mode(MOTOR_BRAKE_HOLD);
   claw.set_brake_mode(MOTOR_BRAKE_HOLD);
-  //swing_example();
+  claw.set_encoder_units(MOTOR_ENCODER_DEGREES);
+  claw.tare_position();                 // starting (downward) position = 0°
+  claw.move_absolute(CLAW_LEVEL, 100);  // go to level right away
+  
+  bool last_l1 = false;   // declare once, before the loop
+
   while (true) {
-    // Gives you some extras to make EZ-Template ezier
     ez_template_extras();
+    chassis.opcontrol_arcade_standard(ez::SPLIT);
 
-    //chassis.opcontrol_tank();  // Tank control
-    chassis.opcontrol_arcade_standard(ez::SPLIT);   // Standard split arcade
-    // chassis.opcontrol_arcade_standard(ez::SINGLE);  // Standard single arcade
-    // chassis.opcontrol_arcade_flipped(ez::SPLIT);    // Flipped split arcade
-    // chassis.opcontrol_arcade_flipped(ez::SINGLE);   // Flipped single arcade
-
-
-    // Intake control
+    // Intake control (unchanged)
     if (master.get_digital(DIGITAL_L1)) {
       intake.move(127);
-    } 
+    }
     else if (master.get_digital(DIGITAL_L2)) {
       intake.move(-127);
-    } 
+    }
     else {
       intake.move(0);
     }
-    
-    // Arm Control
-    /*while (true) {
-        // Arm control with claw synchronization
-        if (master.get_digital(DIGITAL_R1)) {
-            arm.move(127);
-            claw.move_absolute(37, 100); // snaps claw to horizontal when going up
-        } 
-        else if (master.get_digital(DIGITAL_R2)) {
-            arm.move(-127);
-            claw.move_absolute(37, 100); // snaps to horizontal when going down
-        } 
-        else {
-            arm.move(0);
-        }
-    }*/
-   // Inside your while(true) loop:
+
+    // Arm control (unchanged)
     if (master.get_digital(DIGITAL_R1)) {
-        arm.move(127);
-        claw.move_absolute(37, 80); // Continuously commands the claw to hold 37 degrees
-    } 
+      arm.move_velocity(60);
+    }
     else if (master.get_digital(DIGITAL_R2)) {
-        arm.move(-127);
-        claw.move_absolute(37, 80); 
-    } 
+      arm.move_velocity(-60);
+    }
     else {
-        arm.move(0);
+      arm.brake();
     }
 
-    pros::delay(ez::util::DELAY_TIME);  // dont delete 
+    // Claw wrist (NEW): only send a command when L1 changes
+    bool l1 = master.get_digital(DIGITAL_L1);
+    if (l1 != last_l1) {
+      if (l1) claw.move_absolute(CLAW_GRAB, 80);    // tilt in to grab
+      else    claw.move_absolute(CLAW_LEVEL, 100);  // back to level
+      last_l1 = l1;
+  }
+
+    pros::delay(ez::util::DELAY_TIME);
   }
 }
+
